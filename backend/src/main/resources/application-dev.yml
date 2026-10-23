@@ -1,0 +1,9 @@
+app:
+  security:
+    jwt:
+      # Segredo apenas para desenvolvimento local. Em prod, JWT_SECRET e obrigatorio.
+      secret: ${JWT_SECRET:ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTMyLWJ5dGVzIQ==}
+
+logging:
+  level:
+    com.fincontrol: DEBUG

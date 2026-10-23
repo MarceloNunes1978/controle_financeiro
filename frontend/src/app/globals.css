@@ -1,0 +1,171 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Identidade propria: azul petroleo como cor primaria, neutros frios e claros.
+ * Todos os pares texto/fundo foram escolhidos para contraste WCAG AA.
+ */
+:root {
+  --radius: 0.875rem;
+
+  --background: #f5f7f9;
+  --foreground: #0f1b24;
+  --card: #ffffff;
+  --card-foreground: #0f1b24;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b24;
+  --primary: #0f4c5c;
+  --primary-foreground: #ffffff;
+  --secondary: #e7f0f2;
+  --secondary-foreground: #0f3a46;
+  --muted: #eef2f5;
+  --muted-foreground: #4f5d6b;
+  --accent: #e3eef1;
+  --accent-foreground: #0f3a46;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #e1e7ec;
+  --input: #d5dde4;
+  --ring: #0f4c5c;
+
+  --positive: #15803d;
+  --negative: #b91c1c;
+  --warning: #a16207;
+
+  --sidebar: #0f4c5c;
+  --sidebar-foreground: #e8f3f6;
+  --sidebar-muted: #a9cbd4;
+  --sidebar-accent: #155e70;
+
+  --chart-1: #0f4c5c;
+  --chart-2: #e76f51;
+  --chart-3: #2a9d8f;
+  --chart-4: #e9c46a;
+  --chart-5: #8e6cbf;
+  --chart-6: #f4a261;
+  --chart-7: #3a86ff;
+  --chart-8: #d1495b;
+
+  /* Series do grafico mensal (validadas para CVD e contraste no tema claro) */
+  --series-income: #0e8aa3;
+  --series-expense: #dd5b3a;
+}
+
+.dark {
+  --background: #0a1216;
+  --foreground: #e6edf0;
+  --card: #111c21;
+  --card-foreground: #e6edf0;
+  --popover: #111c21;
+  --popover-foreground: #e6edf0;
+  --primary: #4fb3c9;
+  --primary-foreground: #04222a;
+  --secondary: #17292f;
+  --secondary-foreground: #d4e6eb;
+  --muted: #17242a;
+  --muted-foreground: #9db0b9;
+  --accent: #1a2d34;
+  --accent-foreground: #d4e6eb;
+  --destructive: #f87171;
+  --destructive-foreground: #2a0606;
+  --border: #22333b;
+  --input: #2b3e47;
+  --ring: #4fb3c9;
+
+  --positive: #4ade80;
+  --negative: #f87171;
+  --warning: #facc15;
+
+  --sidebar: #0d181c;
+  --sidebar-foreground: #dcebef;
+  --sidebar-muted: #8fa8b1;
+  --sidebar-accent: #17292f;
+
+  --chart-1: #4fb3c9;
+  --chart-2: #f08a6e;
+  --chart-3: #3cc2b2;
+  --chart-4: #f1d27f;
+  --chart-5: #b394e0;
+  --chart-6: #f7b57e;
+  --chart-7: #6aa5ff;
+  --chart-8: #e9707f;
+
+  --series-income: #1f9bb6;
+  --series-expense: #e0643f;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-series-income: var(--series-income);
+  --color-series-expense: var(--series-expense);
+
+  --shadow-card: 0 1px 2px rgb(15 27 36 / 0.04), 0 4px 16px rgb(15 27 36 / 0.06);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "tnum" 1;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* Valores ocultos ("ocultar valores"): mantem o layout e nao vaza o numero para leitores de tela. */
+.masked-value {
+  letter-spacing: 0.1em;
+  user-select: none;
+}

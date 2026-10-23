@@ -1,0 +1,12 @@
+app:
+  security:
+    refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
+
+springdoc:
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+
+logging:
+  structured:
+    format:
+      console: logstash

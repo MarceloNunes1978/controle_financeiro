@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Teste de alertas</title>
+</head>
+<body style="margin:0;padding:24px 12px;background:#f5f7f9;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#0f1b24;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
+        <tr>
+          <td style="background:#0f4c5c;padding:20px 28px;color:#ffffff;font-size:16px;font-weight:600;">Controle Financeiro</td>
+        </tr>
+        <tr>
+          <td style="padding:28px;font-size:15px;line-height:1.5;">
+            <p style="margin:0 0 12px;">Olá, <span th:text="${userName}">Pessoa</span>!</p>
+            <p style="margin:0 0 20px;">Seus alertas de orçamento estão configurados corretamente. Você receberá um e-mail quando seus gastos atingirem os limiares definidos.</p>
+            <a th:href="${appUrl} + '/settings'" href="#" style="display:inline-block;background:#0f4c5c;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;">Abrir configurações</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

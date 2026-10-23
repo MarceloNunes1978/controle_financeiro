@@ -1,0 +1,102 @@
+# Mapeamento de colunas dos extratos por banco/tipo/formato.
+#
+# Os bancos mudam seus layouts com o tempo. Quando isso acontecer, normalmente basta ajustar
+# este arquivo (novos nomes de coluna, formato de data, convencao de sinal), sem tocar no codigo.
+#
+# Campos de cada layout:
+#   delimiter          separador do CSV (padrao ",")
+#   encoding           charset do arquivo (padrao UTF-8; BOM e ignorado)
+#   date-formats       formatos de data aceitos, testados em ordem
+#   decimal-separator  "," ou "." (padrao ".")
+#   sign               AS_IS    -> valor ja vem com sinal (negativo = saida da conta)
+#                      INVERTED -> positivo = compra/saida (padrao das faturas de cartao)
+#   columns            nomes aceitos (aliases) para cada campo; comparacao ignora caixa e acentos
+#                      (installment = coluna opcional com a parcela, ex.: "02/10")
+#   invoice-due-date-labels  planilhas: rotulos da celula de vencimento da fatura no cabecalho
+#   skip-descriptions  linhas cuja descricao comeca com estes textos sao ignoradas (saldos etc.)
+
+app:
+  import:
+    layouts:
+      nubank-account-csv:
+        delimiter: ","
+        date-formats: [dd/MM/yyyy]
+        decimal-separator: "."
+        sign: AS_IS
+        columns:
+          date: [Data]
+          amount: [Valor]
+          description: [Descrição, Descricao]
+          bank-id: [Identificador]
+
+      nubank-card-csv:
+        delimiter: ","
+        date-formats: [yyyy-MM-dd, dd/MM/yyyy]
+        decimal-separator: "."
+        sign: INVERTED
+        columns:
+          date: [date, data]
+          description: [title, descrição, descricao]
+          amount: [amount, valor]
+
+      itau-card-csv:
+        delimiter: ","
+        date-formats: [yyyy-MM-dd, dd/MM/yyyy]
+        decimal-separator: "."
+        sign: INVERTED
+        columns:
+          date: [data]
+          description: [lançamento, lancamento]
+          amount: [valor]
+
+      itau-account-xls:
+        date-formats: [dd/MM/yyyy, dd/MM/yy]
+        decimal-separator: ","
+        sign: AS_IS
+        columns:
+          date: [data]
+          description: [lançamento, lancamento, histórico, historico]
+          amount: [valor (R$), valor (r$), valor]
+        skip-descriptions:
+          - SALDO ANTERIOR
+          - SALDO TOTAL
+          - SALDO DO DIA
+          - SALDO FINAL
+          - S A L D O
+
+      itau-card-xls:
+        date-formats: [dd/MM/yyyy, dd/MM/yy]
+        decimal-separator: ","
+        sign: INVERTED
+        columns:
+          date: [data]
+          description: [lançamento, lancamento, descrição, descricao]
+          amount: [valor (R$), valor (r$), valor]
+          # "Fatura Paga" do Itau traz a parcela numa coluna propria ("02/10")
+          installment: [parcelamento, parcela]
+        # vencimento no cabecalho da planilha (celula abaixo do rotulo)
+        invoice-due-date-labels: [vencimento, data de vencimento]
+        skip-descriptions:
+          - TOTAL
+
+    # Lancamentos que movimentam dinheiro entre contas do proprio usuario. Viram
+    # "transferencia interna" e ficam fora de receitas/despesas. Comparacao sem caixa/acentos,
+    # por "contem".
+    internal-transfer-patterns:
+      - PAGAMENTO EFETUADO
+      - PAGAMENTO DE FATURA
+      - PAGAMENTO RECEBIDO
+      - PAGTO FATURA
+      - PAG FATURA
+      - APLICACAO RDB
+      - RESGATE RDB
+      - APLIC AUT MAIS
+      - RES APLIC AUT
+      - APL APLIC AUT
+      - APLICACAO AUTOMATICA
+      - RESGATE AUTOMATICO
+
+    # Palavras que indicam transferencia, usadas no pareamento automatico entre contas proprias.
+    transfer-keywords: [PIX, TRANSF, TED, DOC]
+    # Janela (dias) para parear uma saida numa conta com a entrada de mesmo valor em outra.
+    transfer-match-window-days: 3
