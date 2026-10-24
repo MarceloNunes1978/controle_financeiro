@@ -9,6 +9,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/fincontrol}
     username: ${DB_USER:fincontrol}
     password: ${DB_PASSWORD:fincontrol}
+    hikari:
+      # O pooler do Supabase (modo sessao) limita conexoes por projeto; mantenha baixo em prod.
+      maximum-pool-size: ${DB_POOL_SIZE:10}
   jpa:
     open-in-view: false
     hibernate:
@@ -41,7 +44,8 @@ spring:
     check-template-location: false
 
 server:
-  port: ${SERVER_PORT:8080}
+  # Render (e outros PaaS) informam a porta em PORT.
+  port: ${PORT:${SERVER_PORT:8080}}
   shutdown: graceful
   error:
     include-stacktrace: never

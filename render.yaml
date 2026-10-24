@@ -1,0 +1,57 @@
+# Blueprint do Render para a API Spring Boot (New > Blueprint, apontando para este repositorio).
+# O deploy e disparado pelo GitHub Actions depois dos testes (.github/workflows/ci-cd.yml),
+# por isso o auto-deploy do Render fica desligado.
+services:
+  - type: web
+    name: fincontrol-api
+    runtime: docker
+    plan: free
+    # Nao ha regiao do Render na America do Sul: use virginia e crie o Supabase em us-east-1
+    # para manter a latencia API <-> banco baixa.
+    region: virginia
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8080"
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC
+      # Supabase > Connect > Session pooler (porta 5432). Formato JDBC:
+      # jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+      - key: DB_URL
+        sync: false
+      # postgres.<project-ref>
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      # Base64 puro, >= 32 bytes: openssl rand -base64 48
+      - key: JWT_SECRET
+        sync: false
+      # URL de producao da Vercel, ex.: https://controle-financeiro.vercel.app
+      - key: APP_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: SWAGGER_ENABLED
+        value: "false"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_AUTH
+        value: "true"
+      - key: SMTP_STARTTLS
+        value: "true"
+      - key: MAIL_FROM
+        sync: false

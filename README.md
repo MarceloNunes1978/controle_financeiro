@@ -9,7 +9,7 @@ acompanhar tudo em **dashboards**.
 | Backend  | Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Security/JWT, Validation, Mail, Scheduling), Flyway, MapStruct, Lombok, springdoc-openapi, Apache POI, Commons CSV |
 | Banco    | PostgreSQL 17 |
 | Frontend | Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, componentes no padrão shadcn/ui (Radix), TanStack Query, React Hook Form + Zod, Recharts |
-| Infra    | Docker Compose (Postgres, backend, frontend, Mailpit) |
+| Infra    | Produção: **Vercel** (frontend), **Render** (API em Docker), **Supabase** (Postgres) · CI/CD no GitHub Actions · Local: Docker Compose (Postgres, backend, frontend, Mailpit) |
 | Testes   | JUnit 5, Mockito, Testcontainers, GreenMail · Vitest + Testing Library |
 
 ---
@@ -86,6 +86,8 @@ código. Veja `.env.example`.
 | `REFRESH_TOKEN_TTL` | `7d` | Validade do refresh token (cookie httpOnly) |
 | `REFRESH_COOKIE_SECURE` | `false` (dev) / `true` (prod) | Cookie só via HTTPS |
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/fincontrol`, `fincontrol`, `fincontrol` | Banco |
+| `DB_POOL_SIZE` | `10` | Máximo de conexões do Hikari (use `5` com o pooler do Supabase) |
+| `PORT` / `SERVER_PORT` | `8080` | Porta HTTP da API (`PORT` é a que o Render informa) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Origens permitidas (separadas por vírgula) |
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` | Servidor SMTP (Mailpit no compose) |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_AUTH` / `SMTP_STARTTLS` | vazio / `false` | Para SMTP real (ex.: Gmail, SES) |
@@ -102,6 +104,74 @@ código. Veja `.env.example`.
 Em desenvolvimento os e-mails vão para o **Mailpit**, um SMTP falso: abra http://localhost:8025 para
 vê-los. Em **Configurações** há o botão **"Enviar e-mail de teste"**. Para usar um SMTP real, defina
 as variáveis `SMTP_*` no `.env`.
+
+---
+
+## Deploy (Supabase + Render + Vercel)
+
+```
+navegador ──HTTPS──> Vercel (Next.js) ──rewrite /api──> Render (Spring Boot) ──JDBC/SSL──> Supabase (Postgres)
+```
+
+O navegador só fala com a Vercel. O rewrite `/api` do Next repassa as chamadas à API, então o cookie
+`SameSite=Strict` do refresh token continua funcionando. O Supabase é usado **apenas como
+Postgres gerenciado**: autenticação e regras continuam no Spring, e as migrations Flyway rodam no
+start da API.
+
+### 1. Supabase
+
+1. Crie o projeto na região **East US (N. Virginia) / us-east-1**, a mesma do Render.
+2. Em **Connect → Session pooler**, copie host, porta (5432) e usuário (`postgres.<project-ref>`).
+   Não use o *transaction pooler* (porta 6543), que é incompatível com prepared statements do
+   JDBC/Flyway. Também não use a conexão direta, que só funciona por IPv6.
+3. Monte o `DB_URL`:
+   `jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+4. O callback Flyway `db/migration/afterMigrate.sql` roda a cada start, liga RLS em todas as
+   tabelas de `public` (inclusive as criadas depois) e revoga os acessos de `anon`/`authenticated`,
+   então nada fica exposto pela Data API. Se quiser, desligue também a Data API em
+   **Project Settings → Data API**.
+
+### 2. Render (API)
+
+1. **New → Blueprint** apontando para este repositório. O `render.yaml` cria o serviço
+   `fincontrol-api` (Docker, health check em `/actuator/health`, auto-deploy desligado).
+2. Preencha as variáveis marcadas como `sync: false`: `DB_URL`, `DB_USER`, `DB_PASSWORD`,
+   `JWT_SECRET` (`openssl rand -base64 48`), `APP_URL` e `CORS_ALLOWED_ORIGINS` (URL da Vercel) e
+   `SMTP_*`/`MAIL_FROM` (SMTP real, ex.: Resend, Brevo ou Gmail com senha de app).
+3. No plano gratuito a API **hiberna** após ~15 min sem uso. A primeira requisição depois disso
+   leva cerca de 1 minuto, e o job diário de alertas só roda com a API acordada (o workflow
+   `wake-api.yml` cuida disso).
+
+### 3. Vercel (frontend)
+
+1. Importe o repositório com **Root Directory = `frontend`**. O `vercel.json` desliga os deploys
+   automáticos por git, porque quem publica é o GitHub Actions.
+2. Em **Settings → Environment Variables (Production)**, defina
+   `BACKEND_URL=https://fincontrol-api.onrender.com` (a URL do serviço no Render). Ela é lida no
+   build.
+
+### 4. GitHub Actions (CI/CD)
+
+`.github/workflows/ci-cd.yml`:
+
+| Evento | O que roda |
+|--------|-----------|
+| Pull request | Backend `mvn verify` (unitários + ITs com Testcontainers + Spotless) e frontend (lint, typecheck, Prettier, Vitest, build) |
+| Push na `main` | O mesmo e, se passar: **deploy da API no Render** (o commit testado; espera ficar `live`) → **deploy do frontend na Vercel** |
+
+Em **Settings → Environments → `production`**, cadastre os secrets:
+
+| Secret | Onde obter |
+|--------|-----------|
+| `RENDER_API_KEY` | Render → Account Settings → API Keys |
+| `RENDER_SERVICE_ID` | ID `srv-...` na URL do serviço no Render |
+| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens |
+| `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | `.vercel/project.json`, gerado por `npx vercel link` dentro de `frontend/` |
+
+Para o `wake-api.yml`, crie a **variável** de repositório `API_URL` (ex.:
+`https://fincontrol-api.onrender.com`).
+
+Recomendado: proteja a `main` exigindo os checks **Backend** e **Frontend** antes do merge.
 
 ---
 
