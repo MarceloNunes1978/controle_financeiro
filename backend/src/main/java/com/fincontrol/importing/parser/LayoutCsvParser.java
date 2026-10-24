@@ -56,6 +56,15 @@ public abstract class LayoutCsvParser implements StatementParser {
         return ParseResult.of(transactions, errors);
       }
       List<String> headers = records.next().toList();
+      // Arquivo de outro modelo com colunas parecidas (ex.: extrato da conta no lugar da fatura):
+      // aceitar inverteria os sinais e geraria valores errados.
+      if (!layout.rejectColumns().isEmpty()
+          && ColumnResolver.indexOf(headers, layout.rejectColumns()) >= 0) {
+        throw new UnsupportedLayoutException(
+            layout.rejectMessage() != null
+                ? layout.rejectMessage()
+                : "Este arquivo não corresponde ao tipo de conta selecionado.");
+      }
       int dateIdx = ColumnResolver.indexOf(headers, layout.columns().date());
       int descIdx = ColumnResolver.indexOf(headers, layout.columns().description());
       int amountIdx = ColumnResolver.indexOf(headers, layout.columns().amount());

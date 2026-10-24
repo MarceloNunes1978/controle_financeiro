@@ -21,6 +21,7 @@ export const queryKeys = {
   budgets: ["budgets"] as const,
   rules: ["rules"] as const,
   imports: ["imports"] as const,
+  adminUsers: ["admin-users"] as const,
 };
 
 export function useAccounts() {

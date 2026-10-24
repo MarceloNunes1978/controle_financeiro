@@ -82,6 +82,7 @@ código. Veja `.env.example`.
 | Variável | Padrão | Descrição |
 |----------|--------|-----------|
 | `JWT_SECRET` | — (obrigatória no perfil `prod`) | Segredo HMAC em base64, ≥ 32 bytes |
+| `ADMIN_EMAILS` | vazio | E-mails dos administradores (separados por vírgula). Entram sem aprovação e aprovam os novos cadastros |
 | `JWT_ACCESS_TTL` | `15m` | Validade do access token |
 | `REFRESH_TOKEN_TTL` | `7d` | Validade do refresh token (cookie httpOnly) |
 | `REFRESH_COOKIE_SECURE` | `false` (dev) / `true` (prod) | Cookie só via HTTPS |
@@ -136,7 +137,7 @@ start da API.
 1. **New → Blueprint** apontando para este repositório. O `render.yaml` cria o serviço
    `fincontrol-api` (Docker, health check em `/actuator/health`, auto-deploy desligado).
 2. Preencha as variáveis marcadas como `sync: false`: `DB_URL`, `DB_USER`, `DB_PASSWORD`,
-   `JWT_SECRET` (`openssl rand -base64 48`), `APP_URL` e `CORS_ALLOWED_ORIGINS` (URL da Vercel) e
+   `JWT_SECRET` (`openssl rand -base64 48`), `ADMIN_EMAILS` (seu e-mail), `APP_URL` e `CORS_ALLOWED_ORIGINS` (URL da Vercel) e
    `SMTP_*`/`MAIL_FROM` (SMTP real, ex.: Resend, Brevo ou Gmail com senha de app).
 3. No plano gratuito a API **hiberna** após ~15 min sem uso. A primeira requisição depois disso
    leva cerca de 1 minuto, e o job diário de alertas só roda com a API acordada (o workflow
@@ -176,6 +177,13 @@ Recomendado: proteja a `main` exigindo os checks **Backend** e **Frontend** ante
 ---
 
 ## Funcionalidades
+
+- **Cadastro com aprovação**: quem se cadastra fica **pendente** e só consegue entrar depois que um
+  administrador aprova em **Usuários** (menu visível só para admins). Os admins recebem um e-mail a
+  cada novo cadastro, e o usuário recebe outro quando é aprovado. O admin também pode recusar ou
+  bloquear alguém, o que encerra as sessões abertas. Os administradores são os e-mails listados em
+  `ADMIN_EMAILS`: eles entram sem aprovação e, se já tiverem conta, são promovidos no próximo start.
+  Contas que já existiam antes desta funcionalidade continuam aprovadas.
 
 - **Contas e cartões**: primeiro a conta corrente do banco; depois, dentro dela, os **cartões de
   crédito** (final, dias de fechamento e vencimento), que herdam o banco da conta. Cada cartão tem o

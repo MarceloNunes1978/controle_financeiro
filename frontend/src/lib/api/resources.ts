@@ -1,6 +1,7 @@
 import { api, download } from "./client";
 import type {
   Account,
+  AdminUser,
   AccountInput,
   BatchUpdateInput,
   BudgetInput,
@@ -24,6 +25,7 @@ import type {
   Transaction,
   TransactionFilters,
   UpdateTransactionInput,
+  UserStatus,
   Uuid,
 } from "./types";
 
@@ -110,6 +112,12 @@ export const settingsApi = {
   get: () => api<Settings>("/settings"),
   update: (input: Settings) => api<Settings>("/settings", { method: "PUT", body: input }),
   testEmail: () => api<void>("/settings/test-email", { method: "POST" }),
+};
+
+export const adminUsersApi = {
+  list: (status?: UserStatus) => api<AdminUser[]>("/admin/users", { query: { status } }),
+  approve: (id: Uuid) => api<AdminUser>(`/admin/users/${id}/approve`, { method: "POST" }),
+  reject: (id: Uuid) => api<AdminUser>(`/admin/users/${id}/reject`, { method: "POST" }),
 };
 
 export const dashboardApi = {

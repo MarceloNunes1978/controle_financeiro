@@ -210,6 +210,47 @@ class ImportFlowIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void accountStatementUploadedToCardIsRejected() throws Exception {
+    String nubankCard =
+        post(
+                "/api/accounts",
+                Map.of(
+                    "type",
+                    "CREDIT_CARD",
+                    "bank",
+                    "NUBANK",
+                    "nickname",
+                    "Nubank cartão",
+                    "closingDay",
+                    3,
+                    "dueDay",
+                    10,
+                    "parentAccountId",
+                    checkingId))
+            .get("id")
+            .asString();
+
+    mockMvc
+        .perform(
+            multipart("/api/imports")
+                .file(
+                    new MockMultipartFile(
+                        "file",
+                        "NU_00000000_01ABR2026_30ABR2026.csv",
+                        "text/csv",
+                        TestLayouts.fixture("nubank/conta-2026-04.csv").readAllBytes()))
+                .param("accountId", nubankCard)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(
+            jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("conta corrente")));
+
+    // na conta corrente o mesmo arquivo entra com os sinais corretos
+    JsonNode preview = upload(checkingId, "nubank/conta-2026-04.csv");
+    assertThat(item(preview, "Transferência enviada").get("amount").asString()).startsWith("-");
+  }
+
+  @Test
   void cardLinkedToBankImportsPaidInvoiceSpreadsheet() throws Exception {
     String itau =
         post("/api/accounts", Map.of("type", "CHECKING", "bank", "ITAU", "nickname", "Itaú CC"))

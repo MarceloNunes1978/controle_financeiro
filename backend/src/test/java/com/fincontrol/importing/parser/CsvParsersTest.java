@@ -83,6 +83,25 @@ class CsvParsersTest {
   }
 
   @Test
+  void nubankAccountStatementIsRejectedOnCard() {
+    // os aliases data/valor/descrição casariam e os sinais seriam invertidos
+    assertThatThrownBy(
+            () -> new NubankCardCsvParser(props).parse(fixture("nubank/conta-2026-04.csv"), ctx))
+        .isInstanceOf(UnsupportedLayoutException.class)
+        .hasMessageContaining("extrato de conta corrente");
+  }
+
+  @Test
+  void nubankCardInvoiceIsRejectedOnCheckingAccount() {
+    assertThatThrownBy(
+            () ->
+                new NubankAccountCsvParser(props)
+                    .parse(fixture("nubank/fatura-2026-05-10.csv"), ctx))
+        .isInstanceOf(UnsupportedLayoutException.class)
+        .hasMessageContaining("fatura de cartão");
+  }
+
+  @Test
   void unknownHeaderIsRejectedWithHelpfulMessage() {
     var csv = new ByteArrayInputStream("foo,bar\n1,2\n".getBytes(StandardCharsets.UTF_8));
 

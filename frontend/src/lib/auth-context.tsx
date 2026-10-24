@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { authApi, type LoginInput, type RegisterInput } from "./api/auth";
 import { onUnauthorized } from "./api/client";
-import type { User } from "./api/types";
+import type { User, UserStatus } from "./api/types";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -13,7 +13,8 @@ interface AuthContextValue {
   status: AuthStatus;
   user: User | null;
   login: (input: LoginInput) => Promise<void>;
-  register: (input: RegisterInput) => Promise<void>;
+  /** Devolve a situacao do cadastro; se ja aprovado (admin), tambem entra. */
+  register: (input: RegisterInput) => Promise<UserStatus>;
   logout: () => Promise<void>;
 }
 
@@ -56,8 +57,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
-    setUser(await authApi.register(input));
-    setStatus("authenticated");
+    const { status: registration } = await authApi.register(input);
+    if (registration === "APPROVED") {
+      setUser(await authApi.login({ email: input.email, password: input.password }));
+      setStatus("authenticated");
+    }
+    return registration;
   }, []);
 
   const logout = useCallback(async () => {

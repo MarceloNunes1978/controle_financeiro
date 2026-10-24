@@ -34,6 +34,9 @@ services:
       # Base64 puro, >= 32 bytes: openssl rand -base64 48
       - key: JWT_SECRET
         sync: false
+      # Seu e-mail (separe varios por virgula): aprova os novos cadastros
+      - key: ADMIN_EMAILS
+        sync: false
       # URL de producao da Vercel, ex.: https://controle-financeiro.vercel.app
       - key: APP_URL
         sync: false

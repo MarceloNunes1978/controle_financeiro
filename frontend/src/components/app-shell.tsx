@@ -11,6 +11,7 @@ import {
   Moon,
   PiggyBank,
   Settings,
+  ShieldCheck,
   Sun,
   Tags,
   Upload,
@@ -46,11 +47,15 @@ export const NAV_ITEMS = [
   { href: "/settings", label: "Configurações", icon: Settings },
 ] as const;
 
+const ADMIN_NAV_ITEM = { href: "/admin/users", label: "Usuários", icon: ShieldCheck } as const;
+
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const items = user?.role === "ADMIN" ? [...NAV_ITEMS, ADMIN_NAV_ITEM] : NAV_ITEMS;
   return (
     <nav aria-label="Navegação principal" className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link

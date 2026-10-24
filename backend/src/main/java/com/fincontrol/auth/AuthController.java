@@ -4,6 +4,7 @@ import com.fincontrol.auth.AuthDtos.AuthResponse;
 import com.fincontrol.auth.AuthDtos.AuthResult;
 import com.fincontrol.auth.AuthDtos.LoginRequest;
 import com.fincontrol.auth.AuthDtos.RegisterRequest;
+import com.fincontrol.auth.AuthDtos.RegisterResponse;
 import com.fincontrol.auth.AuthDtos.UserResponse;
 import com.fincontrol.shared.security.AuthenticatedUser;
 import com.fincontrol.shared.security.SecurityProperties;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Autenticação")
@@ -36,10 +38,11 @@ public class AuthController {
   private final AuthService authService;
   private final SecurityProperties securityProperties;
 
-  @Operation(summary = "Cria um usuário e já autentica")
+  @Operation(summary = "Cria um usuário, que só entra depois da aprovação de um administrador")
   @PostMapping("/register")
-  public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-    return withRefreshCookie(HttpStatus.CREATED, authService.register(request));
+  @ResponseStatus(HttpStatus.CREATED)
+  public RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
+    return authService.register(request);
   }
 
   @Operation(summary = "Autentica com e-mail e senha")

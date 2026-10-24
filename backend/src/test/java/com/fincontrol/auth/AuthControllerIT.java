@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,24 +12,26 @@ import com.fincontrol.support.AbstractIntegrationTest;
 import jakarta.servlet.http.Cookie;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 class AuthControllerIT extends AbstractIntegrationTest {
 
-  @Autowired private JdbcTemplate jdbc;
-
   @Test
-  void registerSeedsCategoriesAndReturnsTokens() throws Exception {
-    MvcResult result = register("maria@example.com");
+  void registerSeedsCategoriesAndWaitsForApproval() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(registerBody("maria@example.com")))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.status").value("PENDING"))
+        .andExpect(jsonPath("$.accessToken").doesNotExist())
+        .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
 
-    String body = result.getResponse().getContentAsString();
-    assertThat(readJson(body).get("accessToken").asString()).isNotBlank();
-    String userId = readJson(body).get("user").get("id").asString();
-
+    String userId = userId("maria@example.com");
     Integer categories =
         jdbc.queryForObject(
             "select count(*) from category where user_id = ?::uuid", Integer.class, userId);
@@ -40,12 +43,100 @@ class AuthControllerIT extends AbstractIntegrationTest {
     Integer catalog = jdbc.queryForObject("select count(*) from default_category", Integer.class);
     assertThat(categories).isEqualTo(catalog);
     assertThat(subcategories).isPositive();
+  }
 
-    String setCookie = result.getResponse().getHeader(HttpHeaders.SET_COOKIE);
-    assertThat(setCookie)
-        .contains("HttpOnly")
-        .contains("SameSite=Strict")
-        .contains("Path=/api/auth");
+  @Test
+  void pendingUserCannotLogIn() throws Exception {
+    register("pendente@example.com");
+
+    attemptLogin("pendente@example.com", PASSWORD)
+        .andExpect(status().isForbidden())
+        .andExpect(
+            jsonPath("$.detail")
+                .value("Seu cadastro ainda aguarda a aprovação de um administrador."));
+  }
+
+  @Test
+  void pendingStatusIsNotRevealedWithoutThePassword() throws Exception {
+    register("segredo@example.com");
+
+    attemptLogin("segredo@example.com", "errada-123")
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("E-mail ou senha inválidos."));
+  }
+
+  @Test
+  void adminApprovesAndUserLogsIn() throws Exception {
+    String admin = adminToken("chefe@example.com");
+    register("ana@example.com");
+    String id = userId("ana@example.com");
+
+    mockMvc
+        .perform(
+            get("/api/admin/users")
+                .param("status", "PENDING")
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.email == 'ana@example.com')].status").value("PENDING"));
+
+    mockMvc
+        .perform(
+            post("/api/admin/users/{id}/approve", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("APPROVED"))
+        .andExpect(jsonPath("$.reviewedAt").isNotEmpty());
+
+    attemptLogin("ana@example.com", PASSWORD)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.user.role").value("USER"));
+  }
+
+  @Test
+  void rejectedUserLosesSessionsAndCannotLogIn() throws Exception {
+    String admin = adminToken("gerente@example.com");
+    register("bia@example.com");
+    approve("bia@example.com");
+    Cookie refresh =
+        attemptLogin("bia@example.com", PASSWORD)
+            .andReturn()
+            .getResponse()
+            .getCookie(AuthController.REFRESH_COOKIE);
+
+    mockMvc
+        .perform(
+            post("/api/admin/users/{id}/reject", userId("bia@example.com"))
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("REJECTED"));
+
+    mockMvc.perform(post("/api/auth/refresh").cookie(refresh)).andExpect(status().isUnauthorized());
+    attemptLogin("bia@example.com", PASSWORD)
+        .andExpect(status().isForbidden())
+        .andExpect(
+            jsonPath("$.detail").value("Seu acesso não foi liberado. Fale com o administrador."));
+  }
+
+  @Test
+  void adminCannotBeRejected() throws Exception {
+    String admin = adminToken("dono@example.com");
+
+    mockMvc
+        .perform(
+            post("/api/admin/users/{id}/reject", userId("dono@example.com"))
+                .header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(jsonPath("$.detail").value("Não é possível bloquear um administrador."));
+  }
+
+  @Test
+  void regularUserCannotUseAdminApi() throws Exception {
+    String token = registerAndGetToken();
+
+    mockMvc
+        .perform(get("/api/admin/users").header(HttpHeaders.AUTHORIZATION, bearer(token)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.title").value("Acesso negado"));
   }
 
   @Test
@@ -77,17 +168,18 @@ class AuthControllerIT extends AbstractIntegrationTest {
   @Test
   void loginMeRefreshAndLogoutFlow() throws Exception {
     register("joao@example.com");
+    approve("joao@example.com");
 
     MvcResult login =
-        mockMvc
-            .perform(
-                post("/api/auth/login")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        toJson(Map.of("email", "joao@example.com", "password", "senha-forte-1"))))
+        attemptLogin("joao@example.com", PASSWORD)
             .andExpect(status().isOk())
             .andExpect(cookie().httpOnly(AuthController.REFRESH_COOKIE, true))
             .andReturn();
+    String setCookie = login.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+    assertThat(setCookie)
+        .contains("HttpOnly")
+        .contains("SameSite=Strict")
+        .contains("Path=/api/auth");
     String access =
         readJson(login.getResponse().getContentAsString()).get("accessToken").asString();
     Cookie refresh = login.getResponse().getCookie(AuthController.REFRESH_COOKIE);
@@ -116,12 +208,9 @@ class AuthControllerIT extends AbstractIntegrationTest {
   @Test
   void wrongPasswordReturns401() throws Exception {
     register("pedro@example.com");
+    approve("pedro@example.com");
 
-    mockMvc
-        .perform(
-            post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(toJson(Map.of("email", "pedro@example.com", "password", "errada-123"))))
+    attemptLogin("pedro@example.com", "errada-123")
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.detail").value("E-mail ou senha inválidos."));
   }
@@ -139,17 +228,26 @@ class AuthControllerIT extends AbstractIntegrationTest {
     mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
   }
 
-  private MvcResult register(String email) throws Exception {
-    return mockMvc
-        .perform(
-            post("/api/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(registerBody(email)))
-        .andExpect(status().isCreated())
-        .andReturn();
+  /** Cria um administrador direto no banco (o papel vale a partir do login). */
+  private String adminToken(String email) throws Exception {
+    register(email);
+    jdbc.update("update app_user set status = 'APPROVED', role = 'ADMIN' where email = ?", email);
+    return login(email);
+  }
+
+  private ResultActions attemptLogin(String email, String password) throws Exception {
+    return mockMvc.perform(
+        post("/api/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(toJson(Map.of("email", email, "password", password))));
+  }
+
+  private String userId(String email) {
+    return jdbc.queryForObject(
+        "select id::text from app_user where email = ?", String.class, email);
   }
 
   private String registerBody(String email) {
-    return toJson(Map.of("name", "Pessoa", "email", email, "password", "senha-forte-1"));
+    return toJson(Map.of("name", "Pessoa", "email", email, "password", PASSWORD));
   }
 }

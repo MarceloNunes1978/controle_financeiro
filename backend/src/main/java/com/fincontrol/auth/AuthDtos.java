@@ -1,5 +1,7 @@
 package com.fincontrol.auth;
 
+import com.fincontrol.user.UserRole;
+import com.fincontrol.user.UserStatus;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -21,7 +23,10 @@ public final class AuthDtos {
       @NotBlank(message = "Informe o e-mail") @Email(message = "E-mail inválido") String email,
       @NotBlank(message = "Informe a senha") String password) {}
 
-  public record UserResponse(UUID id, String name, String email) {}
+  public record UserResponse(UUID id, String name, String email, UserRole role) {}
+
+  /** O cadastro nao autentica: PENDING aguarda um administrador; APPROVED ja pode entrar. */
+  public record RegisterResponse(UserStatus status) {}
 
   public record AuthResponse(String accessToken, long expiresIn, UserResponse user) {}
 

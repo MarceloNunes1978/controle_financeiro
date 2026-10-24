@@ -9,10 +9,30 @@ export type IsoDate = string;
 /** Decimal serializado como string, ex.: "-123.45". */
 export type Decimal = string;
 
+export type UserRole = "USER" | "ADMIN";
+/** Cadastros novos ficam PENDING ate um administrador aprovar. */
+export type UserStatus = "PENDING" | "APPROVED" | "REJECTED";
+
 export interface User {
   id: Uuid;
   name: string;
   email: string;
+  role: UserRole;
+}
+
+export interface RegisterResult {
+  status: UserStatus;
+}
+
+export interface AdminUser {
+  id: Uuid;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  /** Instante ISO (UTC). */
+  createdAt: string;
+  reviewedAt: string | null;
 }
 
 export interface AuthResponse {

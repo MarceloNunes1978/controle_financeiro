@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
@@ -23,6 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 public abstract class AbstractIntegrationTest {
 
+  protected static final String PASSWORD = "senha-forte-1";
+
   @ServiceConnection
   protected static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer("postgres:17-alpine");
@@ -33,6 +36,7 @@ public abstract class AbstractIntegrationTest {
 
   @Autowired protected MockMvc mockMvc;
   @Autowired protected JsonMapper json;
+  @Autowired protected JdbcTemplate jdbc;
 
   protected String toJson(Object value) {
     return json.writeValueAsString(value);
@@ -42,18 +46,36 @@ public abstract class AbstractIntegrationTest {
     return json.readTree(body);
   }
 
-  /** Registra um usuario novo e devolve o access token. */
+  /** Registra um usuario novo, aprova o cadastro e devolve o access token. */
   protected String registerAndGetToken() throws Exception {
     String email = "user-" + UUID.randomUUID() + "@example.com";
+    register(email);
+    approve(email);
+    return login(email);
+  }
+
+  protected void register(String email) throws Exception {
+    mockMvc
+        .perform(
+            post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(toJson(Map.of("name", "Teste", "email", email, "password", PASSWORD))))
+        .andExpect(status().isCreated());
+  }
+
+  /** Aprova direto no banco (o fluxo pela API e coberto em AuthControllerIT). */
+  protected void approve(String email) {
+    jdbc.update("update app_user set status = 'APPROVED' where email = ?", email);
+  }
+
+  protected String login(String email) throws Exception {
     String body =
         mockMvc
             .perform(
-                post("/api/auth/register")
+                post("/api/auth/login")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        toJson(
-                            Map.of("name", "Teste", "email", email, "password", "senha-forte-1"))))
-            .andExpect(status().isCreated())
+                    .content(toJson(Map.of("email", email, "password", PASSWORD))))
+            .andExpect(status().isOk())
             .andReturn()
             .getResponse()
             .getContentAsString();

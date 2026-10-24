@@ -13,6 +13,8 @@
 #   columns            nomes aceitos (aliases) para cada campo; comparacao ignora caixa e acentos
 #                      (installment = coluna opcional com a parcela, ex.: "02/10")
 #   invoice-due-date-labels  planilhas: rotulos da celula de vencimento da fatura no cabecalho
+#   reject-columns     colunas que identificam OUTRO modelo de arquivo; se presentes, o arquivo e
+#                      recusado com reject-message (evita importar um extrato no tipo de conta errado)
 #   skip-descriptions  linhas cuja descricao comeca com estes textos sao ignoradas (saldos etc.)
 
 app:
@@ -28,6 +30,10 @@ app:
           amount: [Valor]
           description: [Descrição, Descricao]
           bank-id: [Identificador]
+        reject-columns: [title]
+        reject-message: >-
+          Este arquivo é uma fatura de cartão do Nubank (colunas date, title, amount), não um
+          extrato de conta corrente. Importe-o no cartão de crédito.
 
       nubank-card-csv:
         delimiter: ","
@@ -38,6 +44,12 @@ app:
           date: [date, data]
           description: [title, descrição, descricao]
           amount: [amount, valor]
+        # O extrato da conta (Data,Valor,Identificador,Descrição) tambem casa com os aliases acima;
+        # importado no cartao, teria os sinais invertidos (Pix recebido virando despesa).
+        reject-columns: [Identificador]
+        reject-message: >-
+          Este arquivo é um extrato de conta corrente do Nubank (tem a coluna Identificador), não
+          uma fatura de cartão. Importe-o na conta corrente.
 
       itau-card-csv:
         delimiter: ","

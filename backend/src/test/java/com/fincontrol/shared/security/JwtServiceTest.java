@@ -18,7 +18,7 @@ class JwtServiceTest {
   private static final Instant NOW = Instant.parse("2026-01-10T12:00:00Z");
 
   private final AuthenticatedUser user =
-      new AuthenticatedUser(UUID.randomUUID(), "ana@example.com", "Ana");
+      new AuthenticatedUser(UUID.randomUUID(), "ana@example.com", "Ana", false);
 
   private JwtService service(String secret, Clock clock) {
     return new JwtService(
@@ -35,6 +35,15 @@ class JwtServiceTest {
 
     assertThat(jwt.parse(token)).contains(user);
     assertThat(jwt.accessTokenTtlSeconds()).isEqualTo(900);
+  }
+
+  @Test
+  void carriesAdminFlag() {
+    JwtService jwt = service(SECRET, Clock.fixed(NOW, ZoneOffset.UTC));
+    AuthenticatedUser admin =
+        new AuthenticatedUser(UUID.randomUUID(), "adm@example.com", "Adm", true);
+
+    assertThat(jwt.parse(jwt.generateAccessToken(admin))).contains(admin);
   }
 
   @Test

@@ -43,7 +43,9 @@ public record ImportProperties(
       SignConvention sign,
       Columns columns,
       List<String> skipDescriptions,
-      List<String> invoiceDueDateLabels) {
+      List<String> invoiceDueDateLabels,
+      List<String> rejectColumns,
+      String rejectMessage) {
 
     public Layout {
       delimiter = delimiter == null || delimiter.isEmpty() ? "," : delimiter;
@@ -54,6 +56,7 @@ public record ImportProperties(
       skipDescriptions = skipDescriptions == null ? List.of() : List.copyOf(skipDescriptions);
       invoiceDueDateLabels =
           invoiceDueDateLabels == null ? List.of() : List.copyOf(invoiceDueDateLabels);
+      rejectColumns = rejectColumns == null ? List.of() : List.copyOf(rejectColumns);
     }
   }
 

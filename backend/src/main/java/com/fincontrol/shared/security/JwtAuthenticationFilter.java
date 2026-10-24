@@ -9,6 +9,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -18,6 +19,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   private static final String BEARER = "Bearer ";
+  private static final List<SimpleGrantedAuthority> ADMIN =
+      List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
   private final JwtService jwtService;
 
@@ -33,7 +36,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
               user ->
                   SecurityContextHolder.getContext()
                       .setAuthentication(
-                          new UsernamePasswordAuthenticationToken(user, null, List.of())));
+                          new UsernamePasswordAuthenticationToken(
+                              user, null, user.admin() ? ADMIN : List.of())));
     }
     chain.doFilter(request, response);
   }

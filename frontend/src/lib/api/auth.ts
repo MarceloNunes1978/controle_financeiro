@@ -1,5 +1,5 @@
 import { api, setAccessToken } from "./client";
-import type { AuthResponse, User } from "./types";
+import type { AuthResponse, RegisterResult, User } from "./types";
 
 export interface LoginInput {
   email: string;
@@ -18,7 +18,9 @@ async function authenticate(path: string, body: unknown): Promise<User> {
 
 export const authApi = {
   login: (input: LoginInput) => authenticate("/auth/login", input),
-  register: (input: RegisterInput) => authenticate("/auth/register", input),
+  /** Nao autentica: o cadastro pode ficar aguardando aprovacao de um administrador. */
+  register: (input: RegisterInput) =>
+    api<RegisterResult>("/auth/register", { method: "POST", body: input, skipAuthRefresh: true }),
   refresh: async (): Promise<User> => {
     const res = await api<AuthResponse>("/auth/refresh", {
       method: "POST",

@@ -75,6 +75,9 @@ app:
     refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  admin:
+    # E-mails separados por virgula. Entram sem aprovacao e aprovam os novos cadastros.
+    emails: ${ADMIN_EMAILS:}
   mail:
     from: ${MAIL_FROM:Controle Financeiro <nao-responda@fincontrol.local>}
     app-url: ${APP_URL:http://localhost:3000}

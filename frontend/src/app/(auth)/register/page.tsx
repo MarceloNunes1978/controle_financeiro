@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,6 +30,7 @@ export default function RegisterPage() {
   const { register: registerUser } = useAuth();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const {
     register,
     handleSubmit,
@@ -38,19 +40,38 @@ export default function RegisterPage() {
   const onSubmit = handleSubmit(async ({ name, email, password }) => {
     setFormError(null);
     try {
-      await registerUser({ name, email, password });
-      router.replace("/accounts");
+      const status = await registerUser({ name, email, password });
+      if (status === "APPROVED") router.replace("/accounts");
+      else setPending(true);
     } catch (e) {
       setFormError(e instanceof ApiError ? e.message : "Não foi possível criar a conta.");
     }
   });
+
+  if (pending) {
+    return (
+      <div className="space-y-6 text-center" role="status">
+        <MailCheck className="mx-auto size-10 text-primary" aria-hidden="true" />
+        <div className="space-y-2">
+          <h1 className="text-2xl font-semibold">Cadastro enviado</h1>
+          <p className="text-sm text-muted-foreground">
+            Um administrador precisa aprovar seu acesso. Você receberá um e-mail assim que ele for
+            liberado.
+          </p>
+        </div>
+        <Button asChild variant="outline" className="w-full">
+          <Link href="/login">Voltar para o login</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">Criar conta</h1>
         <p className="text-sm text-muted-foreground">
-          Leva menos de um minuto. Já criamos categorias padrão para você.
+          Depois do cadastro, um administrador libera seu acesso.
         </p>
       </div>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>

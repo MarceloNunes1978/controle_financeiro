@@ -40,6 +40,7 @@ public class JwtService {
         .subject(user.id().toString())
         .claim("email", user.email())
         .claim("name", user.name())
+        .claim("admin", user.admin())
         .issuedAt(Date.from(now))
         .expiration(Date.from(now.plus(properties.jwt().accessTokenTtl())))
         .signWith(key)
@@ -64,7 +65,8 @@ public class JwtService {
           new AuthenticatedUser(
               UUID.fromString(claims.getSubject()),
               claims.get("email", String.class),
-              claims.get("name", String.class)));
+              claims.get("name", String.class),
+              Boolean.TRUE.equals(claims.get("admin", Boolean.class))));
     } catch (JwtException | IllegalArgumentException e) {
       return Optional.empty();
     }
