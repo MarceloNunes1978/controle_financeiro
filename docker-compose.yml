@@ -3,10 +3,11 @@ name: fincontrol
 services:
   postgres:
     image: postgres:17-alpine
+    # Banco local. Independe de DB_USER/DB_PASSWORD, que podem apontar para o Supabase.
     environment:
-      POSTGRES_DB: ${DB_NAME:-fincontrol}
-      POSTGRES_USER: ${DB_USER:-fincontrol}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-fincontrol}
+      POSTGRES_DB: fincontrol
+      POSTGRES_USER: fincontrol
+      POSTGRES_PASSWORD: fincontrol
     ports:
       - "5432:5432"
     volumes:
@@ -27,9 +28,11 @@ services:
     build: ./backend
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-fincontrol}
+      # Sem DB_URL no .env usa o Postgres local; com DB_URL (ex.: Supabase), usa DB_USER/DB_PASSWORD.
+      DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/fincontrol}
       DB_USER: ${DB_USER:-fincontrol}
       DB_PASSWORD: ${DB_PASSWORD:-fincontrol}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
       JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env (veja .env.example)}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}

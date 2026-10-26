@@ -7,7 +7,7 @@
 #   delimiter          separador do CSV (padrao ",")
 #   encoding           charset do arquivo (padrao UTF-8; BOM e ignorado)
 #   date-formats       formatos de data aceitos, testados em ordem
-#   decimal-separator  "," ou "." (padrao ".")
+#   decimal-separator  ",", "." (padrao) ou auto (detectado em cada valor: "1.234,56" e "1,234.56")
 #   sign               AS_IS    -> valor ja vem com sinal (negativo = saida da conta)
 #                      INVERTED -> positivo = compra/saida (padrao das faturas de cartao)
 #   columns            nomes aceitos (aliases) para cada campo; comparacao ignora caixa e acentos
@@ -23,7 +23,7 @@ app:
       nubank-account-csv:
         delimiter: ","
         date-formats: [dd/MM/yyyy]
-        decimal-separator: "."
+        decimal-separator: auto    # "99.90" ou "99,90" (exportacao em en ou pt-BR)
         sign: AS_IS
         columns:
           date: [Data]
@@ -38,7 +38,7 @@ app:
       nubank-card-csv:
         delimiter: ","
         date-formats: [yyyy-MM-dd, dd/MM/yyyy]
-        decimal-separator: "."
+        decimal-separator: auto    # "99.90" ou "99,90" (exportacao em en ou pt-BR)
         sign: INVERTED
         columns:
           date: [date, data]
@@ -54,7 +54,7 @@ app:
       itau-card-csv:
         delimiter: ","
         date-formats: [yyyy-MM-dd, dd/MM/yyyy]
-        decimal-separator: "."
+        decimal-separator: auto    # "99.90" ou "99,90" (exportacao em en ou pt-BR)
         sign: INVERTED
         columns:
           date: [data]

@@ -29,6 +29,17 @@ class SupportTest {
           "(123,45)|,|-123.45",
           "+10|.|10.00",
           "0,5|,|0.50",
+          // auto: fatura Nubank exportada em pt-BR ou en
+          "99,90|auto|99.90",
+          "99.90|auto|99.90",
+          "-99,90|auto|-99.90",
+          "1.234,56|auto|1234.56",
+          "1,234.56|auto|1234.56",
+          "1.234|auto|1234.00",
+          "1,234|auto|1234.00",
+          "58455|auto|58455.00",
+          "0,5|auto|0.50",
+          "12.345.678,90|auto|12345678.90",
         })
     void parses(String raw, String separator, String expected) {
       assertThat(AmountParser.parse(raw, separator)).isEqualByComparingTo(expected);

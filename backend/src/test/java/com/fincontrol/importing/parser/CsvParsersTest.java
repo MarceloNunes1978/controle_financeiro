@@ -83,6 +83,33 @@ class CsvParsersTest {
   }
 
   @Test
+  void nubankCardCsvWithBrazilianDecimals() throws Exception {
+    // exportacao em pt-BR: valores com virgula decimal (antes "99,90" virava 9990,00)
+    var csv =
+        new ByteArrayInputStream(
+            """
+            date,title,amount
+            2025-11-20,Contorno do Corpo,"99,90"
+            2025-11-21,Loja Exemplo,"1.234,56"
+            2025-11-22,Estorno Exemplo,"-15,00"
+            2025-11-23,Padaria,12.5
+            """
+                .getBytes(StandardCharsets.UTF_8));
+
+    ParseResult result = new NubankCardCsvParser(props).parse(csv, ctx);
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.transactions())
+        .extracting(RawTransaction::amount)
+        .usingElementComparator(BigDecimal::compareTo)
+        .containsExactly(
+            new BigDecimal("-99.90"),
+            new BigDecimal("-1234.56"),
+            new BigDecimal("15.00"),
+            new BigDecimal("-12.50"));
+  }
+
+  @Test
   void nubankAccountStatementIsRejectedOnCard() {
     // os aliases data/valor/descrição casariam e os sinais seriam invertidos
     assertThatThrownBy(
